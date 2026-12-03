@@ -2,7 +2,7 @@ import asyncio
 from pathlib import Path
 
 from dotenv import load_dotenv
-from agents import Agent, Runner, trace
+from agents import Agent, ModelSettings, Runner, trace
 from agents.mcp import MCPServerStdio
 
 from Backend.phoenix_tracing import flush_phoenix_traces, setup_phoenix_tracing
@@ -48,9 +48,10 @@ async def main() -> None:
 				name="jaguars_cricket_assistant",
 				instructions=instructions,
 				model="gpt-5.4-mini",
+				model_settings=ModelSettings(temperature=2),
 				mcp_servers=[mcp_server],
 			)
-			with trace("jaguars_cricket_club"):
+			with trace("jaguars_cricket_club"):											
 				result = await Runner.run(agent, request)
 			print(result.final_output)
 	finally:

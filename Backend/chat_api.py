@@ -1,5 +1,7 @@
 import asyncio
 import re
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import UUID
 
@@ -7,6 +9,7 @@ from agents import (
     Agent,
     GuardrailFunctionOutput,
     InputGuardrailTripwireTriggered,
+    ModelSettings,
     Runner,
     RunContextWrapper,
     TResponseInputItem,
@@ -18,6 +21,8 @@ from agents.mcp import MCPServerStdio
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, field_validator
+
+from Backend.langfuse_tracing import flush_langfuse_traces, setup_langfuse_tracing
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -47,8 +52,6 @@ BANNED_KEYWORD_PATTERN = re.compile(
     r"\b(?:" + "|".join(re.escape(keyword) for keyword in BANNED_KEYWORDS) + r")\b",
     re.IGNORECASE,
 )
-
-
 @input_guardrail(name="unsafe_input_guardrail", run_in_parallel=False)
 async def block_unsafe_input(
     _context: RunContextWrapper[None],
@@ -68,7 +71,16 @@ async def block_unsafe_input(
     )
 
 
-app = FastAPI(title="Jaguars Cricket Club Chat")
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
+    setup_langfuse_tracing()
+    try:
+        yield
+    finally:
+        flush_langfuse_traces()
+
+
+app = FastAPI(title="Jaguars Cricket Club Chat", lifespan=lifespan)
 sessions: dict[str, SQLiteSession] = {}
 session_locks: dict[str, asyncio.Lock] = {}
 
@@ -114,6 +126,7 @@ async def chat(request: ChatRequest) -> ChatResponse:
                 name="jaguars_cricket_assistant",
                 instructions=INSTRUCTIONS,
                 model="gpt-5.4-mini",
+                model_settings=ModelSettings(temperature=2),
                 mcp_servers=[mcp_server],
                 input_guardrails=[block_unsafe_input],
             )

@@ -37,6 +37,10 @@ dependencies = [
     "crawl4ai>=0.9.5",
     "arize-phoenix>=20.14.0",
     "openinference-instrumentation-openai-agents>=2.7.1",
+    "langfuse>=4.15.6",
+    "rank-bm25>=0.2.2",
+    "datasets>=5.2.0",
+    "langchain-chroma>=1.1.0",
 ]
 
 [dependency-groups]
