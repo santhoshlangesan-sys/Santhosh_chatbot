@@ -85,6 +85,7 @@ The CLI, crawler, and Pydantic example are separate utilities; they are not in t
 - The API keeps its conversation-to-session map and locks in process memory. `SQLiteSession` is provided by the Agents SDK, but the application itself does not configure a shared session store. Multiple Uvicorn workers or EC2 instances would therefore need deliberate shared conversation storage and coordination.
 - The MCP subprocess is started for each chat request and closed when that request completes.
 - The scorecard vector store uses embedded Chroma by default (`CRICKET_CHROMA_PATH`). Set `CRICKET_CHROMA_HOST` and optionally `CRICKET_CHROMA_PORT` (default `8000`) to connect to a Chroma HTTP server instead. In AWS, use a private address and allow port 8000 only from the backend security group.
+- Langfuse tracing is enabled when `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL` are all set; otherwise the API logs a warning and starts without tracing.
 - The MCP server reads `Backend/cricinfo-records.md` and `Backend/Most-ODI-Runs.md`. The crawler currently writes `Backend/MostRuns-records.md`; that output filename does not match either file read by the MCP tools, so running the crawler does not currently refresh those tool inputs.
 - Phoenix tracing setup is explicitly called by the standalone CLI. The web API uses the Agents SDK `trace` context but does not call `setup_phoenix_tracing()` in its startup or request path.
 - The current deployment described for this project uses HTTP. Add HTTPS before using the public site for real users.

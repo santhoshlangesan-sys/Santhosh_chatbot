@@ -1,9 +1,11 @@
+import logging
 import os
 
 from langfuse import get_client
 from openinference.instrumentation.openai_agents import OpenAIAgentsInstrumentor
 
 
+logger = logging.getLogger(__name__)
 _langfuse = None
 _instrumentor: OpenAIAgentsInstrumentor | None = None
 
@@ -21,10 +23,12 @@ def setup_langfuse_tracing() -> None:
         if not os.getenv(name)
     ]
     if missing:
-        raise RuntimeError(
-            "Set the following environment variables to enable Langfuse tracing: "
-            + ", ".join(missing)
+        logger.warning(
+            "Langfuse tracing is disabled because these environment variables "
+            "are not set: %s",
+            ", ".join(missing),
         )
+        return
 
     if _langfuse is not None:
         return
