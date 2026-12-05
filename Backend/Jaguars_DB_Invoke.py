@@ -33,6 +33,8 @@ INTERNATIONAL_SCORECARDS_PATH = (
 CHROMA_PERSIST_DIRECTORY = Path(
     os.getenv("CRICKET_CHROMA_PATH", r"D:\Vector Store\Cricket_RAG_Project")
 )
+CHROMA_HOST = os.getenv("CRICKET_CHROMA_HOST")
+CHROMA_PORT = os.getenv("CRICKET_CHROMA_PORT", "8000")
 _scorecard_documents: list[ScorecardDocument] | None = None
 _scorecard_index: BM25Okapi | None = None
 _scorecard_vector_store: Chroma | None = None
@@ -111,24 +113,47 @@ def _get_scorecard_vector_store() -> Chroma:
         if _scorecard_vector_store is not None:
             return _scorecard_vector_store
 
-        chroma_database = CHROMA_PERSIST_DIRECTORY / "chroma.sqlite3"
-        if not chroma_database.is_file():
-            raise FileNotFoundError(
-                f"Chroma database not found: {chroma_database}. "
-                "Set CRICKET_CHROMA_PATH to the directory containing the "
-                "persisted Cricket RAG vector store."
-            )
+        if CHROMA_HOST:
+            try:
+                chroma_port = int(CHROMA_PORT)
+            except ValueError as error:
+                raise ValueError("CRICKET_CHROMA_PORT must be an integer.") from error
+            if not 1 <= chroma_port <= 65535:
+                raise ValueError("CRICKET_CHROMA_PORT must be between 1 and 65535.")
 
-        vector_store = Chroma(
-            collection_name="mens_international_cricket_scorecards",
-            persist_directory=str(CHROMA_PERSIST_DIRECTORY),
-            embedding_function=OpenAIEmbeddings(model="text-embedding-3-small"),
-        )
+            vector_store = Chroma(
+                collection_name="mens_international_cricket_scorecards",
+                host=CHROMA_HOST,
+                port=chroma_port,
+                embedding_function=OpenAIEmbeddings(
+                    model="text-embedding-3-small"
+                ),
+            )
+            collection_location = f"{CHROMA_HOST}:{chroma_port}"
+        else:
+            chroma_database = CHROMA_PERSIST_DIRECTORY / "chroma.sqlite3"
+            if not chroma_database.is_file():
+                raise FileNotFoundError(
+                    f"Chroma database not found: {chroma_database}. "
+                    "Set CRICKET_CHROMA_PATH to the directory containing the "
+                    "persisted Cricket RAG vector store, or set "
+                    "CRICKET_CHROMA_HOST to use a Chroma HTTP server."
+                )
+
+            vector_store = Chroma(
+                collection_name="mens_international_cricket_scorecards",
+                persist_directory=str(CHROMA_PERSIST_DIRECTORY),
+                embedding_function=OpenAIEmbeddings(
+                    model="text-embedding-3-small"
+                ),
+            )
+            collection_location = str(CHROMA_PERSIST_DIRECTORY)
+
         if not vector_store.get(limit=1, include=[]).get("ids"):
             raise ValueError(
                 "The Chroma collection "
                 "'mens_international_cricket_scorecards' is empty or missing "
-                f"from {CHROMA_PERSIST_DIRECTORY}."
+                f"from {collection_location}."
             )
 
         _scorecard_vector_store = vector_store
