@@ -200,7 +200,6 @@ def _fetch_rows(
         connection.close()
 
 
-@mcp.tool()
 async def list_players() -> str:
     """List the full Jaguars squad with each player's profile and statistics.
 
@@ -218,7 +217,6 @@ async def list_players() -> str:
     )
 
 
-@mcp.tool()
 async def get_player_details(player_name: str) -> str:
     """Get one Jaguars player's profile and statistics by name.
 
@@ -242,7 +240,6 @@ async def get_player_details(player_name: str) -> str:
     return json.dumps({"player": players[0]}, indent=2, default=str)
 
 
-@mcp.tool()
 async def get_cricinfo_records() -> str:
     """Read the saved ESPNcricinfo records page as Markdown.
 
@@ -261,7 +258,6 @@ async def get_cricinfo_records() -> str:
     return content
 
 
-@mcp.tool()
 async def get_most_odi_runs() -> str:
     """Read the saved ESPNcricinfo most ODI runs table.
 
@@ -280,7 +276,6 @@ async def get_most_odi_runs() -> str:
     return content
 
 
-@mcp.tool()
 async def search_international_scorecards(query: str, limit: int = 5) -> str:
     """Search scorecards with BM25 keywords and Chroma vector similarity.
 
@@ -376,6 +371,9 @@ async def search_international_scorecards(query: str, limit: int = 5) -> str:
         indent=2,
         ensure_ascii=False,
     )
+
+
+mcp.tool()(search_international_scorecards)
 
 
 if __name__ == "__main__":
